@@ -13,6 +13,7 @@ import {
   PROVINCES,
   type ApplicationStatus,
   type CategorySlug,
+  type Province,
 } from '../catalog/catalog.constants';
 import { nextMonthStart, today } from '../common/dates';
 import { OPPORTUNITY_NOT_FOUND } from '../common/id.pipes';
@@ -108,7 +109,7 @@ export class OpportunitiesService {
   /** Quantas oportunidades futuras há por província, causa e mês (barra de pesquisa e mosaico). */
   async facets(): Promise<OpportunityFacets> {
     const rows: {
-      province: string;
+      province: Province;
       category: CategorySlug;
       month: string;
       count: number;
@@ -123,9 +124,9 @@ export class OpportunitiesService {
       .groupBy('1, 2, 3')
       .getRawMany();
 
-    const provinces: Record<string, number> = Object.fromEntries(
+    const provinces = Object.fromEntries(
       PROVINCES.map((p) => [p, 0]),
-    );
+    ) as Record<Province, number>;
     const categories = Object.fromEntries(
       CATEGORY_SLUGS.map((c) => [c, 0]),
     ) as Record<CategorySlug, number>;

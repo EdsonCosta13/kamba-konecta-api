@@ -6,7 +6,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
-import { configureApp } from '../../src/app.setup';
+import { configureApp, setupSwagger } from '../../src/app.setup';
 import { today } from '../../src/common/dates';
 import { createTestDatabase } from './test-database';
 
@@ -59,6 +59,7 @@ export async function createTestApp({ throttle = false } = {}) {
     logger: false,
   });
   configureApp(app); // o mesmo prefixo, validação, erros e CORS que main.ts
+  setupSwagger(app); // e a documentação em /api/docs (antes de init: depois, as rotas dão 404)
   await app.init();
 
   const dataSource = app.get(DataSource);

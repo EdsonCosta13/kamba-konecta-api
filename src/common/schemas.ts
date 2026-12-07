@@ -30,7 +30,8 @@ export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email().max(254));
+  .pipe(z.email().max(254))
+  .meta({ format: 'email', maxLength: 254 });
 
 /** AAAA-MM-DD de um dia que exista ("2027-02-30" não passa). */
 export const isoDateSchema = z.iso.date({

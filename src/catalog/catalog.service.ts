@@ -2,14 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { CategorySlug } from './catalog.constants';
+import type { CategoryResponse } from './catalog.response';
 import { CategoryEntity } from './category.entity';
-
-export interface CategoryResponse {
-  slug: CategorySlug;
-  label: string;
-  description: string;
-  icon: string;
-}
 
 @Injectable()
 export class CatalogService {

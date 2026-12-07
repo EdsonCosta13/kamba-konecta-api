@@ -14,7 +14,8 @@ export const INVALID_CREDENTIALS_MESSAGE = 'Email ou palavra-passe incorrectos';
 
 // Mensagens em português para os erros que os pacotes (autenticação, autorização, limite de
 // pedidos, Express) produzem em inglês. As da própria API já estão em português.
-const MESSAGES = {
+// Exportadas para os exemplos da documentação OpenAPI.
+export const MESSAGES = {
   missingCredentials: 'Precisas de iniciar sessão para fazer isto',
   invalidSession: 'Sessão inválida ou expirada: inicia sessão outra vez',
   forbidden: 'A tua conta não tem permissão para fazer isto',

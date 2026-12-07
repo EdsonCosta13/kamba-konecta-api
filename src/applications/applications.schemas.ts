@@ -4,14 +4,26 @@ import { opportunityIdSchema, queryParam } from '../common/schemas';
 
 export const applySchema = z
   .object({
-    opportunityId: opportunityIdSchema,
-    message: z.string().trim().max(500).optional(),
+    opportunityId: opportunityIdSchema.meta({
+      description: 'O id (slug) da oportunidade',
+      example: 'torneio-futebol-huambo',
+    }),
+    message: z.string().trim().max(500).optional().meta({
+      description:
+        'Uma mensagem opcional para a organização, até 500 caracteres',
+      example: 'Já fui árbitro em torneios da escola.',
+    }),
   })
   .meta({ id: 'ApplyRequest' });
 export type ApplyRequest = z.infer<typeof applySchema>;
 
 export const completeSchema = z
-  .object({ hours: z.number().int().min(1).max(1000) })
+  .object({
+    hours: z.number().int().min(1).max(1000).meta({
+      description: 'As horas de voluntariado a registar, de 1 a 1000',
+      example: 4,
+    }),
+  })
   .meta({ id: 'CompleteApplicationRequest' });
 export type CompleteRequest = z.infer<typeof completeSchema>;
 
@@ -23,8 +35,15 @@ export const myApplicationsQuerySchema = z.object({
       .transform((value) => value.split(',').map((s) => s.trim()))
       .pipe(z.array(z.enum(APPLICATION_STATUSES)).min(1))
       .optional(),
-  ),
+  ).meta({
+    description: `Só as nestes estados, separados por vírgulas: ${APPLICATION_STATUSES.join(', ')}. Por omissão, todas.`,
+    example: 'pendente,confirmada',
+  }),
   /** Só as de oportunidades que ainda vão acontecer (e as recorrentes). */
-  upcoming: queryParam(z.stringbool().default(false)),
+  upcoming: queryParam(z.stringbool().default(false)).meta({
+    description:
+      '`true`: só as de oportunidades que ainda vão acontecer (as "Próximas actividades" do painel). Por omissão, `false`.',
+    example: 'true',
+  }),
 });
 export type MyApplicationsQuery = z.infer<typeof myApplicationsQuerySchema>;

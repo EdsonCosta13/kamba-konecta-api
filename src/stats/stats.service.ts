@@ -2,42 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import type { AuthUser } from '../users/user.types';
-
-/** A forma `PlatformStats` do frontend: os números da página inicial (RN-55). */
-export interface PlatformStats {
-  /** Contas de voluntário. */
-  volunteers: number;
-  /** Organizações registadas. */
-  organizations: number;
-  /** Horas registadas em participações concluídas. */
-  hours: number;
-  /** Comunidades com oportunidades: pares província + município distintos. */
-  communities: number;
-}
-
-/** Painel do voluntário (RN-56). As "Próximas actividades" vêm de GET /api/me/applications. */
-export interface VolunteerStats {
-  role: 'voluntario';
-  /** Horas de voluntariado, no total. */
-  hours: number;
-  /** Horas das participações concluídas no mês corrente (em Angola): o "+6 este mês". */
-  hoursThisMonth: number;
-  /** Participações concluídas. */
-  completed: number;
-  /** Candidaturas activas: pendentes e confirmadas. */
-  active: number;
-}
-
-/** Painel da organização (RN-57). As oportunidades, por estado, vêm de GET /api/me/opportunities. */
-export interface OrganizationStats {
-  role: 'organizacao';
-  /** Oportunidades publicadas, passadas incluídas. */
-  opportunities: number;
-  /** Pessoas distintas com candidatura pendente, confirmada ou concluída. */
-  volunteers: number;
-  /** Horas das participações concluídas nas suas oportunidades. */
-  hours: number;
-}
+import type {
+  DashboardStats,
+  OrganizationStats,
+  PlatformStats,
+  VolunteerStats,
+} from './stats.response';
 
 @Injectable()
 export class StatsService {
@@ -55,7 +25,7 @@ export class StatsService {
   }
 
   /** Os números do painel, conforme o tipo de conta. */
-  async forUser(user: AuthUser): Promise<VolunteerStats | OrganizationStats> {
+  async forUser(user: AuthUser): Promise<DashboardStats> {
     if (user.role === 'organizacao') {
       const [row] = await this.dataSource.query(
         `SELECT (SELECT count(*) FROM opportunities WHERE organization_id = $1) AS opportunities,

@@ -4,20 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { initialsOf } from '../common/text';
 import type { AuthUser, UserResponse } from '../users/user.types';
 import { UsersService } from '../users/users.service';
+import type { AuthSession, SessionTokens } from './auth.response';
 import type { RegisterRequest } from './auth.schemas';
-
-/** Os tokens de uma sessão: o access token (JWT) e o refresh token (opaco, de uso único). */
-export interface SessionTokens {
-  accessToken: string;
-  /** Segundos até o access token expirar. */
-  expiresIn: number;
-  refreshToken: string;
-}
-
-/** Resposta do registo e do login: a conta e os tokens. */
-export interface AuthSession extends SessionTokens {
-  user: UserResponse;
-}
 
 @Injectable()
 export class AuthService {
