@@ -6,7 +6,7 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
-  PrimaryColumn,
+  PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { COMMITMENTS, type Commitment } from '../catalog/catalog.constants';
@@ -21,8 +21,7 @@ import { OrganizationEntity } from '../organizations/organization.entity';
 @Index('IDX_opportunities_date', ['date'])
 @Index('IDX_opportunities_organization', ['organizationId', 'date'])
 export class OpportunityEntity {
-  /** Slug legível, usado nos URLs do site (`/oportunidades/limpeza-ilha-de-luanda`). */
-  @PrimaryColumn({ type: 'varchar', length: 120 })
+  @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ type: 'varchar', length: 140 })

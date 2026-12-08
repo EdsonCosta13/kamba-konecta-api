@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   bearer,
   createTestApp,
@@ -128,8 +129,14 @@ describe('Candidaturas (e2e)', () => {
     it('uma oportunidade que não existe dá 404; um corpo inválido, 400', async () => {
       const [volunteer] = await volunteers(1);
       await post('/api/applications', volunteer!, {
-        opportunityId: 'nao-existe',
+        opportunityId: randomUUID(),
       }).expect(404);
+      const malformed = await post('/api/applications', volunteer!, {
+        opportunityId: 'limpeza-ilha-de-luanda',
+      }).expect(400);
+      expect(malformed.body.message).toEqual([
+        'opportunityId: Id de oportunidade inválido',
+      ]);
       const bad = await post('/api/applications', volunteer!, {
         message: 'x'.repeat(501),
       }).expect(400);

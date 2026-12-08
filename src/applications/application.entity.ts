@@ -34,7 +34,7 @@ export class ApplicationEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'opportunity_id', type: 'varchar', length: 120 })
+  @Column({ name: 'opportunity_id', type: 'uuid' })
   opportunityId: string;
 
   @ManyToOne(() => OpportunityEntity, { onDelete: 'CASCADE' })

@@ -8,7 +8,7 @@ import {
 } from '@nestjs/swagger';
 import { z } from 'zod';
 import { MESSAGES } from './http-error.filter';
-import { OPPORTUNITY_ID_PATTERN } from './schemas';
+import { OPPORTUNITY_ID_EXAMPLE } from './schemas';
 
 // Peças partilhadas da documentação OpenAPI (/api/docs): o corpo dos erros, os decoradores
 // das respostas de erro e dos ids no caminho, e o conversor dos esquemas Zod.
@@ -140,14 +140,14 @@ export function ApiRateLimited() {
   );
 }
 
-/** O `:id` de uma oportunidade: o slug. */
+/** O `:id` de uma oportunidade: um UUID. */
 export function ApiOpportunityId() {
   return ApiParam({
     name: 'id',
     description:
-      'O id da oportunidade (o slug dos URLs). Um id que não existe, ou mal formado, dá 404.',
-    example: 'limpeza-ilha-de-luanda',
-    schema: { type: 'string', pattern: OPPORTUNITY_ID_PATTERN.source },
+      'O id da oportunidade (UUID). Um id que não existe, ou mal formado, dá 404.',
+    example: OPPORTUNITY_ID_EXAMPLE,
+    schema: { type: 'string', format: 'uuid' },
   });
 }
 

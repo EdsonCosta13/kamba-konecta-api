@@ -7,7 +7,7 @@ import {
   type CategorySlug,
   type Province,
 } from '../catalog/catalog.constants';
-import { OPPORTUNITY_ID_PATTERN } from '../common/schemas';
+import { OPPORTUNITY_ID_EXAMPLE } from '../common/schemas';
 import { organizationSummarySchema } from '../users/user.types';
 import type { OpportunityEntity } from './opportunity.entity';
 
@@ -25,10 +25,9 @@ function countsBy<const K extends readonly string[]>(keys: K) {
 /** A forma `Opportunity` do frontend (shared/types), mais o id da organização. */
 export const opportunitySchema = z
   .strictObject({
-    id: z.string().regex(OPPORTUNITY_ID_PATTERN).meta({
-      description:
-        'O slug do título, também usado nos URLs do site. Não muda quando o título muda.',
-      example: 'limpeza-ilha-de-luanda',
+    id: z.uuid().meta({
+      description: 'O id da oportunidade, também usado nos URLs do site.',
+      example: OPPORTUNITY_ID_EXAMPLE,
     }),
     title: z.string().meta({ example: 'Limpeza da praia da Ilha de Luanda' }),
     summary: z.string().meta({

@@ -32,7 +32,8 @@ const ORGANIZATIONS = [
 type OrganizationKey = (typeof ORGANIZATIONS)[number]['key'];
 
 interface SeedOpportunity {
-  id: string;
+  /** Só liga as candidaturas de demonstração: o id é um UUID gerado pela base de dados. */
+  key: string;
   organization: OrganizationKey;
   /** Dias a partir de hoje (negativo: já aconteceu). */
   inDays: number;
@@ -52,7 +53,7 @@ interface SeedOpportunity {
 
 const OPPORTUNITIES: SeedOpportunity[] = [
   {
-    id: 'limpeza-ilha-de-luanda',
+    key: 'limpeza-ilha-de-luanda',
     organization: 'ML',
     inDays: 6,
     taken: 41,
@@ -74,7 +75,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     ],
   },
   {
-    id: 'explicacoes-cazenga',
+    key: 'explicacoes-cazenga',
     organization: 'SM',
     inDays: 3,
     taken: 7,
@@ -96,7 +97,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     ],
   },
   {
-    id: 'rastreio-saude-viana',
+    key: 'rastreio-saude-viana',
     organization: 'ST',
     inDays: 13,
     taken: 25,
@@ -114,7 +115,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     requirements: ['Maior de 18 anos', 'Boa capacidade de comunicação'],
   },
   {
-    id: 'lar-idosos-benguela',
+    key: 'lar-idosos-benguela',
     organization: 'LE',
     inDays: 4,
     taken: 3,
@@ -132,7 +133,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     requirements: ['Maior de 16 anos', 'Disponibilidade semanal'],
   },
   {
-    id: 'torneio-futebol-huambo',
+    key: 'torneio-futebol-huambo',
     organization: 'BR',
     inDays: 20,
     taken: 9,
@@ -153,7 +154,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     ],
   },
   {
-    id: 'cabazes-natal-lubango',
+    key: 'cabazes-natal-lubango',
     organization: 'RS',
     inDays: 12,
     taken: 18,
@@ -174,7 +175,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     ],
   },
   {
-    id: 'reflorestacao-cabinda',
+    key: 'reflorestacao-cabinda',
     organization: 'VM',
     inDays: 27,
     taken: 12,
@@ -192,7 +193,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
     requirements: ['Calçado fechado', 'Garrafa de água reutilizável'],
   },
   {
-    id: 'alfabetizacao-adultos-malanje',
+    key: 'alfabetizacao-adultos-malanje',
     organization: 'LH',
     inDays: 9,
     taken: 2,
@@ -211,7 +212,7 @@ const OPPORTUNITIES: SeedOpportunity[] = [
   },
   {
     // Já aconteceu: dá histórico (participações concluídas e horas) ao painel e às estatísticas
-    id: 'recolha-livros-sambizanga',
+    key: 'recolha-livros-sambizanga',
     organization: 'ML',
     inDays: -4,
     taken: 9,
@@ -263,18 +264,19 @@ const LAST_NAMES = [
 /** Insere os dados de demonstração. Com `reset`, apaga primeiro todas as contas e oportunidades. */
 // A conta de demonstração: uma participação concluída (6 horas), uma confirmada e uma pendente
 const DEMO_APPLICATIONS: {
-  opportunityId: string;
+  /** A `key` da oportunidade. */
+  opportunity: string;
   status: ApplicationStatus;
   hours?: number;
   message?: string;
 }[] = [
-  { opportunityId: 'recolha-livros-sambizanga', status: 'concluida', hours: 6 },
+  { opportunity: 'recolha-livros-sambizanga', status: 'concluida', hours: 6 },
   {
-    opportunityId: 'limpeza-ilha-de-luanda',
+    opportunity: 'limpeza-ilha-de-luanda',
     status: 'confirmada',
     message: 'Posso levar sacos extra.',
   },
-  { opportunityId: 'cabazes-natal-lubango', status: 'pendente' },
+  { opportunity: 'cabazes-natal-lubango', status: 'pendente' },
 ];
 
 /** Voluntários de demonstração por trás das vagas ocupadas (a maior oportunidade tem 41). */
@@ -347,19 +349,22 @@ async function insertAll(manager: EntityManager, passwordHash: string) {
   const todayInAngola = today(now);
   const applications: Partial<ApplicationEntity>[] = [];
   for (const [index, item] of OPPORTUNITIES.entries()) {
-    const { organization, inDays, taken, category, ...fields } = item;
+    const { key, organization, inDays, taken, category, ...fields } = item;
     const date = addDays(todayInAngola, inDays);
-    await manager.getRepository(OpportunityEntity).insert({
-      ...fields,
-      organizationId: organizationIds.get(organization)!,
-      categorySlug: category,
-      date,
-    });
+    const { identifiers } = await manager
+      .getRepository(OpportunityEntity)
+      .insert({
+        ...fields,
+        organizationId: organizationIds.get(organization)!,
+        categorySlug: category,
+        date,
+      });
+    const opportunityId = identifiers[0]!.id as string;
 
     // Numa acção que já passou, todos concluíram; a organização registou as horas no dia seguinte
     const past = inDays < 0;
     const completedAt = past ? completionTime(date, now) : null;
-    const demo = DEMO_APPLICATIONS.filter((a) => a.opportunityId === item.id);
+    const demo = DEMO_APPLICATIONS.filter((a) => a.opportunity === key);
     for (let i = 0; i < taken - demo.length; i++) {
       const status: ApplicationStatus = past
         ? 'concluida'
@@ -367,7 +372,7 @@ async function insertAll(manager: EntityManager, passwordHash: string) {
           ? 'pendente'
           : 'confirmada';
       applications.push({
-        opportunityId: item.id,
+        opportunityId,
         userId: crowd[(index * 5 + i) % crowd.length]!,
         status,
         hours: past ? 4 + (i % 3) : null,
@@ -376,7 +381,7 @@ async function insertAll(manager: EntityManager, passwordHash: string) {
     }
     for (const application of demo) {
       applications.push({
-        opportunityId: item.id,
+        opportunityId,
         userId: volunteerId!,
         status: application.status,
         message: application.message ?? null,

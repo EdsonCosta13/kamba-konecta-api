@@ -1,5 +1,5 @@
 import { NotFoundException, type PipeTransform } from '@nestjs/common';
-import { OPPORTUNITY_ID_PATTERN, UUID_PATTERN } from './schemas';
+import { UUID_PATTERN } from './schemas';
 
 /**
  * Um id no caminho com o formato errado não pode existir: responde 404, como um id que não
@@ -22,7 +22,7 @@ export const OPPORTUNITY_NOT_FOUND = 'Oportunidade não encontrada';
 export const APPLICATION_NOT_FOUND = 'Candidatura não encontrada';
 
 export const OpportunityIdPipe = new PathIdPipe(
-  OPPORTUNITY_ID_PATTERN,
+  UUID_PATTERN,
   OPPORTUNITY_NOT_FOUND,
 );
 export const ApplicationIdPipe = new PathIdPipe(

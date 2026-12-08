@@ -1,6 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { Client } from 'pg';
 
+/** Um id gerado pela base de dados: gen_random_uuid() dá UUID v4, em minúsculas. */
+export const GENERATED_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 /**
  * Uma base de dados nova por ficheiro de teste, criada no servidor de TEST_DATABASE_URL e
  * apagada no fim: os testes nunca tocam em dados existentes. A conta precisa de CREATEDB.

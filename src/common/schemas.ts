@@ -10,15 +10,17 @@ export function queryParam<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === '' ? undefined : value), schema);
 }
 
-/** Id de uma oportunidade: o slug dos URLs. */
-export const OPPORTUNITY_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/;
-export const opportunityIdSchema = z
-  .string()
-  .regex(OPPORTUNITY_ID_PATTERN, 'Id de oportunidade inválido');
-
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const uuidSchema = z.uuid();
+
+/** Id de uma oportunidade: um UUID. Sem o campo, a mensagem de sempre ("expected string"). */
+export const opportunityIdSchema = z
+  .string()
+  .check(z.uuid({ error: 'Id de oportunidade inválido' }));
+
+/** O id dos exemplos da documentação OpenAPI. */
+export const OPPORTUNITY_ID_EXAMPLE = '3f6c1b2e-8d4a-4c7e-9b1f-2a5d6e7f8a90';
 
 /** AAAA-MM com um mês válido. */
 export const monthSchema = z

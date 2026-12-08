@@ -3,21 +3,6 @@ export function stripAccents(value: string): string {
   return value.normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
 
-/** Comprimento máximo do id de uma oportunidade (RN-21), sufixo incluído. */
-export const SLUG_MAX_LENGTH = 80;
-
-/** Slug para URLs: "Limpeza da praia da Ilha de Luanda" → "limpeza-da-praia-da-ilha-de-luanda". */
-export function slugify(value: string, maxLength = SLUG_MAX_LENGTH): string {
-  return (
-    stripAccents(value)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .slice(0, maxLength)
-      // Depois da linha anterior não há hífenes seguidos: no máximo um em cada ponta
-      .replace(/^-|-$/g, '')
-  );
-}
-
 // Palavras que não contam para as iniciais
 const MINOR_WORDS = new Set([
   'a',

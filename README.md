@@ -122,7 +122,7 @@ Lidas do `.env` (ver [`.env.example`](.env.example)) e validadas no arranque: um
 - **JSON em `camelCase`**, em UTF-8. Os textos para o utilizador vêm em português de Angola.
 - **Sessão:** as rotas autenticadas pedem o cabeçalho `Authorization: Bearer <accessToken>`.
 - **Datas:** as datas das oportunidades viajam como `AAAA-MM-DD`, sem hora nem fuso. Os instantes (`createdAt`, `updatedAt`) viajam em ISO 8601 UTC (`2026-12-07T20:21:14.344Z`). "Hoje" é sempre o dia em Angola (`Africa/Luanda`, UTC+1).
-- **Identificadores:** UUID para contas, organizações e candidaturas. Uma oportunidade tem como `id` um slug legível (`limpeza-ilha-de-luanda`), o mesmo dos URLs do site. As causas identificam-se pelo `slug`.
+- **Identificadores:** UUID, gerados pela base de dados, para contas, organizações, oportunidades e candidaturas. O `id` de uma oportunidade é também o dos URLs do site (`/oportunidades/3f6c1b2e-8d4a-4c7e-9b1f-2a5d6e7f8a90`). As causas identificam-se pelo `slug`.
 - **Query vazia = ausente:** `?category=&province=` é igual a não enviar nada, porque os formulários enviam os campos vazios.
 - **Paginação** (só em `GET /api/opportunities`): `limit` (1 a 100, 50 por omissão) e `offset`.
 - **Corpo:** até 100 KB. Acima disso, 413.
@@ -251,13 +251,13 @@ Filtros de `GET /api/opportunities` (combinam-se com E lógico):
 | `upcoming` | `false` | Por omissão (`true`) só as futuras: recorrentes, ou pontuais de hoje em diante. `false` inclui as passadas |
 | `limit` · `offset` | `6` · `0` | Paginação (até 100; 50 por omissão) |
 
-Ao publicar, o `id` é gerado a partir do título: minúsculas, sem acentos, até 80 caracteres. Se já existir, leva um sufixo aleatório (`limpeza-do-mangal-do-mussulo-3062dd`). O `id` não muda quando o título muda. A data não pode ser anterior a hoje; ao editar, a data que já estava guardada pode ser reenviada mesmo que tenha passado. `id`, `organization` e `spotsTaken` nunca vêm do cliente.
+Ao publicar, o `id` é um UUID gerado pela base de dados. O `id` nunca muda, nem quando o título muda. A data não pode ser anterior a hoje; ao editar, a data que já estava guardada pode ser reenviada mesmo que tenha passado. `id`, `organization` e `spotsTaken` nunca vêm do cliente.
 
 ### Candidaturas
 
 | Método e caminho | Quem | Pedido | Resposta | Erros |
 | --- | --- | --- | --- | --- |
-| `POST /api/applications` | voluntário | `{ opportunityId, message? }` (mensagem até 500 caracteres) | 201 `MyApplication`, `pendente` | 400 · 401 · 403 · 404 oportunidade · 409 `Vagas esgotadas` · `Esta oportunidade já decorreu` · `Já te candidataste a esta oportunidade` |
+| `POST /api/applications` | voluntário | `{ opportunityId, message? }` (`opportunityId` é um UUID; mensagem até 500 caracteres) | 201 `MyApplication`, `pendente` | 400 (também um `opportunityId` que não é UUID) · 401 · 403 · 404 oportunidade · 409 `Vagas esgotadas` · `Esta oportunidade já decorreu` · `Já te candidataste a esta oportunidade` |
 | `GET /api/me/applications` | voluntário | `?status=pendente,confirmada` (um ou mais, por vírgulas) `&upcoming=true` | 200 `MyApplication[]`, pela data da oportunidade | 400 · 401 · 403 |
 | `POST /api/applications/:id/cancel` | o voluntário dela | — | 200 `MyApplication` | 401 · 403 · 404 · 409 `Não é possível cancelar: a candidatura está …` |
 | `GET /api/opportunities/:id/applications` | organização dona | — | 200 `ReceivedApplication[]`, por ordem de chegada | 401 · 403 · 404 |
@@ -287,7 +287,7 @@ export interface Category { slug: CategorySlug; label: string; description: stri
 export interface Organization { id: string; name: string; initials: string }
 
 export interface Opportunity {
-  id: string                 // slug: "limpeza-ilha-de-luanda"
+  id: string                 // UUID: "3f6c1b2e-8d4a-4c7e-9b1f-2a5d6e7f8a90"
   title: string              // 5 a 140
   summary: string            // 10 a 280, aparece nos cartões
   description: string        // 20 a 5000
@@ -413,11 +413,11 @@ Nos erros de validação, `message` lista todos os problemas de uma vez. O nome 
 
 A resposta é a `Session` de [Autenticação e sessão](#autenticação-e-sessão).
 
-**Uma oportunidade** — `GET /api/opportunities/limpeza-ilha-de-luanda`
+**Uma oportunidade** — `GET /api/opportunities/3f6c1b2e-8d4a-4c7e-9b1f-2a5d6e7f8a90`
 
 ```json
 {
-  "id": "limpeza-ilha-de-luanda",
+  "id": "3f6c1b2e-8d4a-4c7e-9b1f-2a5d6e7f8a90",
   "title": "Limpeza da praia da Ilha de Luanda",
   "summary": "Junta-te a nós para recolher resíduos e sensibilizar os banhistas sobre a protecção do litoral.",
   "description": "Uma manhã de acção ambiental na Ilha de Luanda. …",
@@ -437,7 +437,7 @@ A resposta é a `Session` de [Autenticação e sessão](#autenticação-e-sessã
 **Candidatar-se** — `POST /api/applications` (com o token de um voluntário)
 
 ```json
-{ "opportunityId": "torneio-futebol-huambo", "message": "Já fui árbitro em torneios da escola." }
+{ "opportunityId": "7b1e4d2a-5c3f-4a9e-8d6b-1f2a3c4d5e6f", "message": "Já fui árbitro em torneios da escola." }
 ```
 
 ```json
@@ -448,7 +448,7 @@ A resposta é a `Session` de [Autenticação e sessão](#autenticação-e-sessã
   "hours": null,
   "createdAt": "2026-12-06T16:20:41.000Z",
   "updatedAt": "2026-12-06T16:20:41.000Z",
-  "opportunity": { "id": "torneio-futebol-huambo", "spots": 20, "spotsTaken": 10, "…": "…" }
+  "opportunity": { "id": "7b1e4d2a-5c3f-4a9e-8d6b-1f2a3c4d5e6f", "spots": 20, "spotsTaken": 10, "…": "…" }
 }
 ```
 
@@ -524,7 +524,7 @@ Onde a especificação não dizia o que fazer, ficou a opção mais segura:
 | Tema | Decisão | Porquê |
 | --- | --- | --- |
 | Pesquisa com várias palavras | Cada palavra de `q` tem de aparecer num dos campos, não a frase inteira. `rastreio saude` encontra a *Campanha de rastreio de saúde em Viana*. | É o que se espera de uma caixa de pesquisa; a frase exacta raramente aparece tal e qual. |
-| Ids mal formados no caminho | Um id de oportunidade que não pode ser um slug, ou de candidatura que não é UUID, dá 404, não 400. | Para quem chama, é um recurso que não existe; e não chega à base de dados. |
+| Ids mal formados no caminho | Um id de oportunidade ou de candidatura que não é UUID dá 404, não 400. (No corpo, um `opportunityId` que não é UUID dá 400.) | Para quem chama, é um recurso que não existe; e não chega à base de dados. |
 | Nome da organização | Tem de ter pelo menos uma letra (400 no registo). | As iniciais (1 a 3 letras, guardadas na base de dados) saem do nome. |
 | Logout e reutilização de refresh token | Terminam também os access tokens dessa sessão, logo, e não só quando expiram (15 min). Cada access token leva o id da sessão (`sid`). | Uma sessão terminada não deve continuar a funcionar durante 15 minutos. |
 | Limite das rotas de credenciais | Login, registo e refresh partilham um só contador de 10 por minuto e por IP. | Impede contornar o limite do login alternando entre as três rotas. |
@@ -537,7 +537,8 @@ Onde a especificação não dizia o que fazer, ficou a opção mais segura:
 | Comunidades (`/api/stats`) | Pares distintos de província e município, sem ligar a maiúsculas nem a espaços. | "Viana" e "viana " são a mesma comunidade. |
 | Email | Guardado sem espaços e em minúsculas; a base de dados recusa um email com maiúsculas. | Dois registos com o mesmo email em maiúsculas diferentes não criam duas contas, mesmo em simultâneo. |
 | Campo em falta | `"campo: Campo obrigatório"`, em vez da mensagem genérica do Zod. | Mais claro para mostrar no formulário. |
-| Migração inicial | O esquema inteiro está numa só migração, `InitialSchema1796572196007`, editada durante o desenvolvimento. | Ainda não havia bases de dados em produção. Uma base criada com uma versão anterior desta migração tem de ser recriada (`npm run migration:revert` e `npm run migration:run`, ou apagar a base). A partir de agora, cada mudança é uma migração nova. |
+| Migrações | `InitialSchema1796572196007` tem o esquema inicial, editado durante o desenvolvimento. Cada mudança a seguir é uma migração nova: `OpportunityUuid1796720380914` passou o id das oportunidades de slug a UUID. As oportunidades que já existiam receberam um UUID novo, e as candidaturas passaram a apontar para ele. | Uma base criada com uma versão anterior da migração inicial tem de ser recriada (`npm run migration:revert` e `npm run migration:run`, ou apagar a base). As migrações seguintes correm nas bases que já existem sem perder dados. Desfazer a do UUID não recupera os slugs: os ids ficam como texto. |
+| Id das oportunidades | UUID gerado pela base de dados, como os outros ids. Já não vem do título (o slug da RN-21). | O mesmo tipo de id em todas as tabelas, sem colisões entre títulos iguais. Os links que usavam o slug antigo dão 404. |
 | Atrás de um proxy | `TRUST_PROXY` com o número de proxies que acrescentam `X-Forwarded-For` (1 atrás do Nuxt, de um nginx ou de um balanceador). | Sem isso, todos os clientes têm o IP do proxy e partilham o limite das rotas públicas e de credenciais. |
 
 ## Modelo de dados
@@ -557,11 +558,11 @@ Onde a especificação não dizia o que fazer, ficou a opção mais segura:
 | `users` | `id`, `name`, `email`, `password_hash`, `role`, `terms_accepted_at`, `created_at` | Email único e em minúsculas (a base de dados recusa maiúsculas). Palavra-passe com scrypt. `role`: `voluntario` ou `organizacao`. |
 | `organizations` | `id`, `name`, `initials`, `owner_id`, `created_at` | `initials`: 1 a 3 letras maiúsculas. `owner_id` é a conta que a gere (no máximo uma organização por conta); nulo nas organizações sem conta. |
 | `categories` | `slug`, `label`, `description`, `icon`, `position` | As 6 causas, criadas pela migração inicial. |
-| `opportunities` | `id` (slug), `title`, `summary`, `description`, `category_slug`, `organization_id`, `province`, `municipality`, `date`, `schedule`, `commitment`, `spots`, `spots_taken`, `requirements` (`text[]`) | Restrição `0 ≤ spots_taken ≤ spots`. Apagar a organização apaga as oportunidades. |
+| `opportunities` | `id` (UUID), `title`, `summary`, `description`, `category_slug`, `organization_id`, `province`, `municipality`, `date`, `schedule`, `commitment`, `spots`, `spots_taken`, `requirements` (`text[]`) | Restrição `0 ≤ spots_taken ≤ spots`. Apagar a organização apaga as oportunidades. |
 | `applications` | `id`, `opportunity_id`, `user_id`, `status`, `message`, `hours`, `completed_at`, `created_at`, `updated_at` | Índice único em (`opportunity_id`, `user_id`) para as que não estão canceladas. Uma concluída tem `hours` (1 a 1000) e `completed_at`; as outras não têm nenhum dos dois. |
 | `refresh_tokens` · `refresh_token_revoked_families` | | Sessões: o SHA-256 de cada refresh token (nunca o token) e as sessões terminadas, com o `sid` que invalida os access tokens delas. |
 
-As regras que não podem falhar com pedidos em simultâneo estão na base de dados: a restrição das vagas, o índice único das candidaturas activas, o email único e as restrições `CHECK` das horas, das iniciais e do email. Os identificadores são UUID, menos o das oportunidades (o slug dos URLs) e o das causas. As datas e horas são `timestamptz`; a data de uma oportunidade é `date`.
+As regras que não podem falhar com pedidos em simultâneo estão na base de dados: a restrição das vagas, o índice único das candidaturas activas, o email único e as restrições `CHECK` das horas, das iniciais e do email. Os identificadores são UUID, menos o das causas (o `slug`). As datas e horas são `timestamptz`; a data de uma oportunidade é `date`.
 
 ## Ligar um frontend
 
@@ -631,7 +632,7 @@ Navegador ──/api/**──> servidor do Nuxt ──/api/** + Authorization: B
 
 ## 4. Contrato da API
 
-**Convenções:** JSON em `camelCase`. Datas de oportunidades em `AAAA-MM-DD`; instantes em ISO 8601 UTC. "Hoje" é o dia em `Africa/Luanda`. O `id` de uma oportunidade é um slug. Os parâmetros de query vazios (`?category=`) contam como ausentes. Erros: `{ statusCode, message, error }`, com `message` em português; nos 400 de validação, `message` é uma lista `"campo: problema"`. Um recurso de outra conta responde 404. Um papel errado responde 403. Limites: 10 pedidos por minuto e por IP no login, registo e refresh, somados; 100 por minuto no resto. Acima disso, 429 com `Retry-After`.
+**Convenções:** JSON em `camelCase`. Datas de oportunidades em `AAAA-MM-DD`; instantes em ISO 8601 UTC. "Hoje" é o dia em `Africa/Luanda`. Os ids são UUID, também o de uma oportunidade (o dos URLs `/oportunidades/:id`); as causas usam o `slug`. Os parâmetros de query vazios (`?category=`) contam como ausentes. Erros: `{ statusCode, message, error }`, com `message` em português; nos 400 de validação, `message` é uma lista `"campo: problema"`. Um recurso de outra conta responde 404. Um papel errado responde 403. Limites: 10 pedidos por minuto e por IP no login, registo e refresh, somados; 100 por minuto no resto. Acima disso, 429 com `Retry-After`.
 
 | Método e caminho | Quem | Pedido | Resposta |
 | --- | --- | --- | --- |
@@ -765,14 +766,14 @@ Os testes e2e correm contra um PostgreSQL real, sem mocks da base de dados. `TES
 
 | Ficheiro | O que verifica |
 | --- | --- |
-| `src/common/*.spec.ts` | Slugs, iniciais, escape de `LIKE`, o dia de hoje em Angola, os esquemas de validação, a tradução dos erros, o conversor dos esquemas Zod para OpenAPI |
+| `src/common/*.spec.ts` | Iniciais, escape de `LIKE`, o dia de hoje em Angola, os esquemas de validação, a tradução dos erros, o conversor dos esquemas Zod para OpenAPI |
 | `src/applications/policies.spec.ts` | Que papel pode fazer cada acção |
 | `test/auth.e2e-spec.ts` | Registo, termos, login, refresh, logout, sessões terminadas, o formato dos erros, as sondas |
 | `test/opportunities.e2e-spec.ts` | Publicar, editar, apagar, pesquisa e filtros, facetas, estatísticas da plataforma, recomendações |
 | `test/applications.e2e-spec.ts` | Candidaturas, os pedidos em simultâneo pelas vagas, o ciclo de estados, o painel do voluntário e da organização |
 | `test/rate-limit.e2e-spec.ts` | Os dois limites de pedidos e o `Retry-After` |
 | `test/seed.e2e-spec.ts` | A seed: números do mock, contas de demonstração, repetir e `--reset` |
-| `test/migrations.e2e-spec.ts` | As migrações numa base vazia, sem diferenças para as entidades, as restrições da base de dados, desfazer e voltar a correr |
+| `test/migrations.e2e-spec.ts` | As migrações numa base vazia, sem diferenças para as entidades, as restrições da base de dados, a passagem dos ids das oportunidades de slug a UUID (com as candidaturas), desfazer e voltar a correr |
 | `test/refresh-token-store.e2e-spec.ts` | O contrato oficial do `@nestjs/authentication` para guardar refresh tokens, com pedidos concorrentes |
 | `test/openapi.e2e-spec.ts` | A documentação em `/api/docs`: cada rota com resumo, esquemas e erros; cada resposta real igual à documentada |
 

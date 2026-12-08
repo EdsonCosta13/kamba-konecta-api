@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   bearer,
   createTestApp,
@@ -5,6 +6,7 @@ import {
   type Account,
   type TestApp,
 } from './support/app';
+import { GENERATED_UUID } from './support/test-database';
 
 type Opportunity = { id: string; [key: string]: unknown };
 
@@ -34,13 +36,13 @@ describe('Oportunidades (e2e)', () => {
   const ids = (body: Opportunity[]) => body.map((o) => o.id);
 
   describe('publicar', () => {
-    it('publica em nome da organização da conta, com o id tirado do título (RN-20, RN-21)', async () => {
+    it('publica em nome da organização da conta, com um UUID como id (RN-20)', async () => {
       const created = await t.publish(orgA, {
         title: 'Explicações de Matemática no Cazenga',
         requirements: ['Ensino médio concluído'],
       });
       expect(created).toEqual({
-        id: 'explicacoes-de-matematica-no-cazenga',
+        id: expect.stringMatching(GENERATED_UUID),
         title: 'Explicações de Matemática no Cazenga',
         summary: expect.any(String),
         description: expect.any(String),
@@ -65,13 +67,11 @@ describe('Oportunidades (e2e)', () => {
         .expect(200, created);
     });
 
-    it('RN-21: um título repetido leva um sufixo; o id tem no máximo 80 caracteres e não muda com o título', async () => {
+    it('um título repetido tem outro id; o id não muda com o título', async () => {
       const title = 'Limpeza da praia '.repeat(8).trim(); // 135 caracteres
       const first = await t.publish(orgA, { title });
       const second = await t.publish(orgB, { title });
-      expect(first.id.length).toBeLessThanOrEqual(80);
-      expect(second.id.length).toBeLessThanOrEqual(80);
-      expect(second.id).toMatch(/^limpeza-da-praia-.*-[0-9a-f]{6}$/);
+      expect(second.id).toMatch(GENERATED_UUID);
       expect(second.id).not.toBe(first.id);
 
       const renamed = await t
@@ -331,6 +331,8 @@ describe('Oportunidades (e2e)', () => {
         error: 'Not Found',
       });
       await t.api().get('/api/opportunities/N%C3%83O_V%C3%81LIDO').expect(404);
+      // Um UUID bem formado que não existe também
+      await t.api().get(`/api/opportunities/${randomUUID()}`).expect(404);
       await t
         .api()
         .patch('/api/opportunities/nao-existe')

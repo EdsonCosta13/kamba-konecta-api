@@ -57,7 +57,7 @@ Todos com a forma \`{ statusCode, message, error }\` (o esquema \`ApiError\`), c
 ### Convenções
 
 - JSON em \`camelCase\`. As datas das oportunidades viajam como \`AAAA-MM-DD\`; os instantes (\`createdAt\`, \`updatedAt\`), em ISO 8601 UTC. "Hoje" é o dia em Angola (\`Africa/Luanda\`).
-- O \`id\` de uma oportunidade é um slug (\`limpeza-ilha-de-luanda\`); os outros ids são UUID.
+- Todos os ids são UUID, menos o das causas, que é o \`slug\` (\`ambiente\`).
 - Um parâmetro de query vazio (\`?category=\`) conta como ausente.
 
 ### Limites de pedidos

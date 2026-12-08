@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { randomBytes } from 'node:crypto';
 import { DataSource, type SelectQueryBuilder } from 'typeorm';
 import {
   APPLICATION_STATUSES,
@@ -18,8 +17,7 @@ import {
 import { nextMonthStart, today } from '../common/dates';
 import { OPPORTUNITY_NOT_FOUND } from '../common/id.pipes';
 import { PAST_DATE_MESSAGE } from '../common/schemas';
-import { escapeLike, slugify, SLUG_MAX_LENGTH } from '../common/text';
-import { isUniqueViolation } from '../database/pg-errors';
+import { escapeLike } from '../common/text';
 import type { AuthUser } from '../users/user.types';
 import type {
   CreateOpportunityRequest,
@@ -40,9 +38,6 @@ const UPCOMING = `(o.commitment = 'recorrente' OR o.date >= CURRENT_DATE)`;
 
 // Estados que ocupam vaga: os de quem "participa" numa oportunidade (RN-30)
 const TAKING_A_SPOT = `('pendente', 'confirmada', 'concluida')`;
-
-// Sufixo aleatório para um id que já existe: "-" e 6 caracteres hexadecimais
-const SUFFIX_LENGTH = 7;
 
 @Injectable()
 export class OpportunitiesService {
@@ -218,53 +213,37 @@ export class OpportunitiesService {
     });
   }
 
-  /** Publica em nome da organização da conta (RN-20). A data já foi validada (RN-22). */
+  /**
+   * Publica em nome da organização da conta (RN-20). A data já foi validada (RN-22).
+   * O id é um UUID gerado pela base de dados.
+   */
   async create(
     user: AuthUser,
     data: CreateOpportunityRequest,
   ): Promise<OpportunityResponse> {
     const organizationId = requireOrganization(user);
-    const title = slugify(data.title) || 'oportunidade';
-
-    // O id vem do título (RN-21); se já existir, leva um sufixo aleatório, sem passar dos 80
-    // caracteres. Insere e apanha a violação da chave primária em vez de procurar antes:
-    // dois pedidos com o mesmo título podiam passar os dois a procura.
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const id =
-        attempt === 0
-          ? title
-          : `${slugify(data.title, SLUG_MAX_LENGTH - SUFFIX_LENGTH) || 'oportunidade'}-${randomBytes(3).toString('hex')}`;
-      try {
-        await this.repository.insert({
-          id,
-          organizationId,
-          title: data.title,
-          summary: data.summary,
-          description: data.description,
-          categorySlug: data.category,
-          province: data.province,
-          municipality: data.municipality,
-          date: data.date,
-          schedule: data.schedule,
-          commitment: data.commitment,
-          spots: data.spots,
-          requirements: data.requirements,
-        });
-        return this.findOne(id);
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
-      }
-    }
-    throw new ConflictException(
-      'Não foi possível gerar um identificador único: muda o título e tenta outra vez',
-    );
+    const { identifiers } = await this.repository.insert({
+      organizationId,
+      title: data.title,
+      summary: data.summary,
+      description: data.description,
+      categorySlug: data.category,
+      province: data.province,
+      municipality: data.municipality,
+      date: data.date,
+      schedule: data.schedule,
+      commitment: data.commitment,
+      spots: data.spots,
+      requirements: data.requirements,
+    });
+    return this.findOne(identifiers[0]!.id as string);
   }
 
   /**
    * Altera os campos enviados (RN-23), num só UPDATE condicional: da organização da conta
    * (a de outra é um 404, RN-26), sem baixar as vagas abaixo das ocupadas (mesmo com
    * candidaturas a chegar ao mesmo tempo) e sem pôr uma data nova no passado (RN-22).
-   * O `id` não muda com o título: os links partilhados continuam a funcionar.
+   * O `id` nunca muda: os links partilhados continuam a funcionar.
    */
   async update(
     user: AuthUser,

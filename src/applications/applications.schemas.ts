@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import { APPLICATION_STATUSES } from '../catalog/catalog.constants';
-import { opportunityIdSchema, queryParam } from '../common/schemas';
+import {
+  OPPORTUNITY_ID_EXAMPLE,
+  opportunityIdSchema,
+  queryParam,
+} from '../common/schemas';
 
 export const applySchema = z
   .object({
     opportunityId: opportunityIdSchema.meta({
-      description: 'O id (slug) da oportunidade',
-      example: 'torneio-futebol-huambo',
+      description: 'O id (UUID) da oportunidade',
+      example: OPPORTUNITY_ID_EXAMPLE,
     }),
     message: z.string().trim().max(500).optional().meta({
       description:

@@ -5,6 +5,7 @@ import {
   seed,
 } from '../src/database/seed';
 import { bearer, createTestApp, type TestApp } from './support/app';
+import { GENERATED_UUID } from './support/test-database';
 
 // Secção 10: os dados de demonstração.
 describe('Seed de demonstração (e2e)', () => {
@@ -24,15 +25,15 @@ describe('Seed de demonstração (e2e)', () => {
 
   // As vagas ocupadas do mock do frontend (server/utils/mock-data.ts), mais a que já passou
   const SPOTS_TAKEN: Record<string, [taken: number, spots: number]> = {
-    'limpeza-ilha-de-luanda': [41, 60],
-    'explicacoes-cazenga': [7, 12],
-    'rastreio-saude-viana': [25, 25],
-    'lar-idosos-benguela': [3, 10],
-    'torneio-futebol-huambo': [9, 20],
-    'cabazes-natal-lubango': [18, 40],
-    'reflorestacao-cabinda': [12, 35],
-    'alfabetizacao-adultos-malanje': [2, 8],
-    'recolha-livros-sambizanga': [9, 15],
+    'Limpeza da praia da Ilha de Luanda': [41, 60],
+    'Explicações de Matemática no Cazenga': [7, 12],
+    'Campanha de rastreio de saúde em Viana': [25, 25],
+    'Tardes de convívio no lar de idosos': [3, 10],
+    'Torneio de futebol juvenil no Huambo': [9, 20],
+    'Montagem de cabazes de Natal': [18, 40],
+    'Plantação de árvores nativas em Cabinda': [12, 35],
+    'Alfabetização de adultos em Malanje': [2, 8],
+    'Recolha de livros para a biblioteca do Sambizanga': [9, 15],
   };
 
   it('cria 8 organizações, 9 oportunidades e cerca de 45 voluntários', async () => {
@@ -59,19 +60,23 @@ describe('Seed de demonstração (e2e)', () => {
   it('as vagas ocupadas são as do mock e correspondem a candidaturas reais (RN-30)', async () => {
     const rows: {
       id: string;
+      title: string;
       spots: number;
       spots_taken: number;
       applications: number;
     }[] = await t.dataSource.query(
-      `SELECT o.id, o.spots, o.spots_taken,
+      `SELECT o.id, o.title, o.spots, o.spots_taken,
               (SELECT count(*) FROM applications a
                 WHERE a.opportunity_id = o.id AND a.status IN ('pendente', 'confirmada', 'concluida')) AS applications
          FROM opportunities o`,
     );
     expect(
-      Object.fromEntries(rows.map((r) => [r.id, [r.spots_taken, r.spots]])),
+      Object.fromEntries(rows.map((r) => [r.title, [r.spots_taken, r.spots]])),
     ).toEqual(SPOTS_TAKEN);
-    for (const row of rows) expect(row.applications).toBe(row.spots_taken);
+    for (const row of rows) {
+      expect(row.id).toMatch(GENERATED_UUID);
+      expect(row.applications).toBe(row.spots_taken);
+    }
   });
 
   it('as contas de demonstração entram com a palavra-passe kamba2026', async () => {
@@ -107,22 +112,28 @@ describe('Seed de demonstração (e2e)', () => {
       .get('/api/me/opportunities')
       .set(bearer(org.body.accessToken))
       .expect(200);
-    expect(mine.body.map((o: { id: string }) => o.id).sort()).toEqual([
-      'limpeza-ilha-de-luanda',
-      'recolha-livros-sambizanga',
+    expect(
+      mine.body
+        .map((o: { title: string }) => o.title)
+        .sort((a: string, b: string) => a.localeCompare(b)),
+    ).toEqual([
+      'Limpeza da praia da Ilha de Luanda',
+      'Recolha de livros para a biblioteca do Sambizanga',
     ]);
   });
 
-  it('a campanha de saúde em Viana está cheia (RN-33)', async () => {
+  it('a campanha de saúde em Viana está cheia e continua visível (RN-33)', async () => {
+    const visible = await t.api().get('/api/opportunities?q=viana').expect(200);
+    const campaign = visible.body.find(
+      (o: { title: string }) =>
+        o.title === 'Campanha de rastreio de saúde em Viana',
+    );
+    expect(campaign).toBeDefined();
     const { body } = await t
       .api()
-      .get('/api/opportunities/rastreio-saude-viana')
+      .get(`/api/opportunities/${campaign.id}`)
       .expect(200);
     expect(body.spotsTaken).toBe(body.spots);
-    const visible = await t.api().get('/api/opportunities?q=viana').expect(200);
-    expect(visible.body.map((o: { id: string }) => o.id)).toContain(
-      'rastreio-saude-viana',
-    );
   });
 
   it('a oportunidade que já passou dá horas e histórico', async () => {

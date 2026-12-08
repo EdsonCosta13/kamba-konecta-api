@@ -1,18 +1,5 @@
 import { nextMonthStart, today } from './dates';
-import { escapeLike, hasInitialLetter, initialsOf, slugify } from './text';
-
-describe('slugify', () => {
-  it('tira acentos, pontuação e espaços', () => {
-    expect(slugify('Explicações de Matemática no Cazenga!')).toBe(
-      'explicacoes-de-matematica-no-cazenga',
-    );
-    expect(slugify('  Saúde — para   todos ')).toBe('saude-para-todos');
-  });
-
-  it('corta no comprimento máximo sem deixar hífen no fim', () => {
-    expect(slugify('abc def ghi', 4)).toBe('abc');
-  });
-});
+import { escapeLike, hasInitialLetter, initialsOf } from './text';
 
 describe('initialsOf', () => {
   it('usa as duas primeiras palavras que contam', () => {

@@ -1,4 +1,5 @@
 import type { OpenAPIObject } from '@nestjs/swagger';
+import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
 import { z } from 'zod';
 import {
@@ -11,6 +12,7 @@ import {
   provincesSchema,
 } from '../src/catalog/catalog.response';
 import { apiErrorSchema, zodOpenApiConverter } from '../src/common/openapi';
+import { OPPORTUNITY_ID_EXAMPLE } from '../src/common/schemas';
 import { livenessSchema } from '../src/health/health.controller';
 import {
   facetsSchema,
@@ -207,7 +209,8 @@ describe('Documentação OpenAPI (e2e)', () => {
           in: 'path',
           description: expect.any(String),
           schema: expect.objectContaining({
-            example: 'limpeza-ilha-de-luanda',
+            format: 'uuid',
+            example: OPPORTUNITY_ID_EXAMPLE,
           }),
         }),
       ]);
@@ -504,7 +507,7 @@ describe('Documentação OpenAPI (e2e)', () => {
         '/api/applications',
       );
       error(
-        await apply(late, { opportunityId: 'nao-existe' }),
+        await apply(late, { opportunityId: randomUUID() }),
         'post',
         '/api/applications',
       );
